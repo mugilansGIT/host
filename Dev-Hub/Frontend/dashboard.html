@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MEMESCAN — Meme Coin Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- SCAN OVERLAY -->
+<div class="scan-overlay" id="scanOverlay">
+  <div class="scan-text" id="scanStage">INITIALIZING SCAN</div>
+  <div class="scan-sub" id="scanSub">Connecting to social intelligence network...</div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">MEME<span>SCAN</span></div>
+  <div class="header-right">
+    <div class="live-badge"><div class="live-dot"></div>LIVE INTEL</div>
+    <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">
+      <span class="toggle-icon" id="themeIcon">☀️</span>
+      <span id="themeLabel">LIGHT</span>
+    </button>
+    <div id="clock">--:--:--</div>
+  </div>
+</header>
+
+<!-- MAIN -->
+<div class="container">
+
+  <!-- SCAN BAR -->
+  <div class="scan-bar">
+    <div class="scan-input-wrap">
+      <input id="scanInput" type="text" placeholder="Enter coin name or symbol (e.g. DOGE, PEPE, WIF, BONK)..." />
+    </div>
+    <button class="scan-btn" id="scanBtn" onclick="runScan()">⚡ SCAN</button>
+  </div>
+  <div style="margin-bottom:16px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+    <span style="font-size:11px; color:var(--muted); font-family:'Share Tech Mono',monospace;">QUICK SCAN:</span>
+    <div class="quick-coins">
+      <button class="qc-btn" onclick="quickScan('DOGE')">DOGE </button>
+      <button class="qc-btn" onclick="quickScan('PEPE')">PEPE </button>
+      <button class="qc-btn" onclick="quickScan('WIF')">WIF </button>
+      <button class="qc-btn" onclick="quickScan('BONK')">BONK </button>
+      <button class="qc-btn" onclick="quickScan('SHIB')">SHIB </button>
+      <button class="qc-btn" onclick="quickScan('FLOKI')">FLOKI </button>
+    </div>
+  </div>
+
+  <!-- METRICS -->
+  <div class="metrics-row" id="metricsRow">
+    <div class="metric-card">
+      <div class="metric-label">Social Mentions</div>
+      <div class="metric-value" id="metMentions">—</div>
+      <div class="metric-sub" id="metMentionsSub">Scan to load data</div>
+    </div>
+    <div class="metric-card" style="--accent-line:var(--accent2)">
+      <div class="metric-label">Sentiment Score</div>
+      <div class="metric-value" id="metSentiment" style="color:var(--accent2)">—</div>
+      <div class="metric-sub" id="metSentimentSub">Scan to load data</div>
+    </div>
+    <div class="metric-card" style="--accent-line:#7c3aed">
+      <div class="metric-label">Hype Velocity</div>
+      <div class="metric-value" id="metVelocity" style="color:#7c3aed">—</div>
+      <div class="metric-sub" id="metVelocitySub">Scan to load data</div>
+    </div>
+    <div class="metric-card" style="--accent-line:var(--warn)">
+      <div class="metric-label">Engagement Rate</div>
+      <div class="metric-value" id="metEngagement" style="color:var(--warn)">—</div>
+      <div class="metric-sub" id="metEngagementSub">Scan to load data</div>
+    </div>
+    <div class="metric-card" style="--accent-line:var(--danger)">
+      <div class="metric-label">Risk Index</div>
+      <div class="metric-value" id="metRisk" style="color:var(--danger)">—</div>
+      <div class="metric-sub" id="metRiskSub">Scan to load data</div>
+    </div>
+  </div>
+
+  <!-- AI ANALYSIS (full width) -->
+  <div class="ai-panel full-width" style="margin-bottom:16px;">
+    <div class="ai-header">
+      <div class="ai-icon"></div>
+      <div>
+        <div class="ai-title">AI INTELLIGENCE REPORT</div>
+        <div class="ai-subtitle">Powered by Claude — Real-time sentiment & prediction engine</div>
+      </div>
+    </div>
+    <div class="ai-body">
+      <div class="ai-response" id="aiResponse">
+        <div class="placeholder-state" style="padding:20px">
+          <div class="placeholder-icon"></div>
+          <div class="placeholder-text">Enter a meme coin above and click SCAN to generate an AI-powered intelligence report with sentiment analysis, social signal tracking, and price movement predictions.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="main-grid">
+
+    <!-- SENTIMENT PANEL -->
+    <div class="panel">
+      <div class="panel-header">
+        SENTIMENT ANALYSIS
+        <span class="badge" id="sentBadge">IDLE</span>
+      </div>
+      <div class="panel-body">
+        <div class="gauge-wrap">
+          <div class="gauge">
+            <svg viewBox="0 0 140 80">
+              <path d="M 10 75 A 60 60 0 0 1 130 75" fill="none" stroke="#1f2937" stroke-width="12" stroke-linecap="round"/>
+              <path id="gaugeArc" d="M 10 75 A 60 60 0 0 1 130 75" fill="none" stroke="#00ff88" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 188"/>
+              <text x="70" y="68" text-anchor="middle" fill="#e5e7eb" font-family="Bebas Neue" font-size="22" id="gaugeText">--</text>
+            </svg>
+          </div>
+          <div class="sentiment-details">
+            <div class="sent-row">
+              <div class="sent-name">Positive</div>
+              <div class="sent-bar-wrap"><div class="sent-bar" id="barPos" style="width:0%;background:#00ff88"></div></div>
+              <div class="sent-pct" id="pctPos">—</div>
+            </div>
+            <div class="sent-row">
+              <div class="sent-name">Neutral</div>
+              <div class="sent-bar-wrap"><div class="sent-bar" id="barNeu" style="width:0%;background:#6b7280"></div></div>
+              <div class="sent-pct" id="pctNeu">—</div>
+            </div>
+            <div class="sent-row">
+              <div class="sent-name">Negative</div>
+              <div class="sent-bar-wrap"><div class="sent-bar" id="barNeg" style="width:0%;background:#ef4444"></div></div>
+              <div class="sent-pct" id="pctNeg">—</div>
+            </div>
+            <div class="sent-row" style="margin-top:8px">
+              <div class="sent-name">FOMO</div>
+              <div class="sent-bar-wrap"><div class="sent-bar" id="barFomo" style="width:0%;background:#f59e0b"></div></div>
+              <div class="sent-pct" id="pctFomo">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TREND CHART -->
+    <div class="panel">
+      <div class="panel-header">
+        MENTION TREND (7D)
+        <span class="badge" id="trendBadge">IDLE</span>
+      </div>
+      <div class="panel-body">
+        <div class="chart-wrap">
+          <canvas id="trendChart" height="160"></canvas>
+        </div>
+        <div style="display:flex;gap:16px;margin-top:12px;">
+          <div style="font-size:11px;color:var(--muted);font-family:'Share Tech Mono',monospace;">
+            Peak: <span id="chartPeak" style="color:var(--accent)">—</span>
+          </div>
+          <div style="font-size:11px;color:var(--muted);font-family:'Share Tech Mono',monospace;">
+            Avg/day: <span id="chartAvg" style="color:var(--text)">—</span>
+          </div>
+          <div style="font-size:11px;color:var(--muted);font-family:'Share Tech Mono',monospace;">
+            Trend: <span id="chartTrend" style="color:var(--text)">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PREDICTIONS -->
+    <div class="panel">
+      <div class="panel-header">
+        PREDICTIONS & SIGNALS
+        <span class="badge">AI-POWERED</span>
+      </div>
+      <div class="panel-body">
+        <div class="pred-grid" id="predGrid">
+          <div class="placeholder-state" style="grid-column:1/-1;padding:20px">
+            <div class="placeholder-icon"></div>
+            <div class="placeholder-text">Predictions load after scan</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SOCIAL FEED -->
+    <div class="panel">
+      <div class="panel-header">
+        SOCIAL SIGNAL FEED
+        <span class="badge" id="feedBadge">IDLE</span>
+      </div>
+      <div class="panel-body" style="padding:0">
+        <div class="feed-list" id="feedList" style="padding:14px">
+          <div class="placeholder-state">
+            <div class="placeholder-icon">📱</div>
+            <div class="placeholder-text">Social signals appear here after scan</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main-grid -->
+
+  <!-- BOTTOM GRID -->
+  <div class="bottom-grid">
+
+    <!-- TRENDING COINS TABLE -->
+    <div class="panel">
+      <div class="panel-header">
+        TRENDING COINS COMPARISON
+        <span class="badge">LIVE SCAN</span>
+      </div>
+      <div class="panel-body" style="padding:0">
+        <table class="coins-table">
+          <thead>
+            <tr>
+              <th>COIN</th>
+              <th>MENTIONS</th>
+              <th>24H CHANGE</th>
+              <th>HYPE LEVEL</th>
+              <th>SIGNAL</th>
+            </tr>
+          </thead>
+          <tbody id="coinsBody">
+            <tr><td colspan="5" style="padding:24px;text-align:center;color:var(--muted);font-family:'Share Tech Mono',monospace;font-size:12px">Scan a coin to populate the comparison table</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ALERTS -->
+    <div class="panel">
+      <div class="panel-header">
+        SMART ALERTS
+        <span class="badge" id="alertsBadge">0 ACTIVE</span>
+      </div>
+      <div class="panel-body">
+        <div class="alerts-wrap" id="alertsList">
+          <div class="placeholder-state">
+            <div class="placeholder-icon"></div>
+            <div class="placeholder-text">Alerts trigger after scan</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /bottom-grid -->
+
+  <div class="disclaimer">
+    ⚠️ MEMESCAN is for informational purposes only. This is NOT financial advice. Meme coin trading carries extreme risk.
+    All analysis is AI-generated based on simulated social signals. Never invest more than you can afford to lose. DYOR.
+  </div>
+
+</div><!-- /container -->
+
+<script src="command.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</body>
+</html>

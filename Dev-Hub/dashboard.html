@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MEMESCAN — Meme Coin Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #030712;
+    --surface: #0d1117;
+    --panel: #111827;
+    --border: #1f2937;
+    --accent: #00ff88;
+    --accent2: #ff6b35;
+    --accent3: #7c3aed;
+    --text: #e5e7eb;
+    --muted: #6b7280;
+    --danger: #ef4444;
+    --warn: #f59e0b;
+    --up: #00ff88;
+    --down: #ef4444;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; background:var(--bg); color:var(--text); font-family:'Rajdhani',sans-serif; overflow-x:hidden; }
+
+  /* GRID NOISE BACKGROUND */
+  body::before {
+    content:'';
+    position:fixed; inset:0;
+    background-image:
+      linear-gradient(rgba(0,255,136,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,136,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events:none; z-index:0;
+  }
+  body::after {
+    content:'';
+    position:fixed; inset:0;
+    background: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(0,255,136,0.08), transparent);
+    pointer-events:none; z-index:0;
+  }
+
+  /* HEADER */
+  header {
+    position:sticky; top:0; z-index:100;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:12px 28px;
+    background:rgba(3,7,18,0.92);
+    border-bottom:1px solid var(--border);
+    backdrop-filter:blur(12px);
+  }
+  .logo {
+    font-family:'Bebas Neue',sans-serif;
+    font-size:28px; letter-spacing:4px;
+    color:var(--accent);
+    text-shadow:0 0 20px rgba(0,255,136,0.5);
+  }
+  .logo span { color:var(--text); }
+  .header-right { display:flex; align-items:center; gap:16px; }
+  .live-badge {
+    display:flex; align-items:center; gap:6px;
+    font-family:'Share Tech Mono',monospace;
+    font-size:11px; color:var(--accent);
+    padding:4px 10px;
+    border:1px solid rgba(0,255,136,0.3);
+    border-radius:2px;
+    background:rgba(0,255,136,0.05);
+  }
+  .live-dot {
+    width:6px; height:6px; border-radius:50%;
+    background:var(--accent);
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(0,255,136,0.4)} 50%{opacity:0.6;box-shadow:0 0 0 6px transparent} }
+
+  #clock {
+    font-family:'Share Tech Mono',monospace;
+    font-size:12px; color:var(--muted);
+  }
+
+  /* LAYOUT */
+  .container { position:relative; z-index:1; padding:20px 28px; max-width:1600px; margin:0 auto; }
+
+  /* SCAN BAR */
+  .scan-bar {
+    display:flex; gap:12px; margin-bottom:24px;
+    align-items:stretch;
+  }
+  .scan-input-wrap {
+    flex:1; position:relative;
+  }
+  .scan-input-wrap::before {
+    content:'⟩';
+    position:absolute; left:14px; top:50%; transform:translateY(-50%);
+    color:var(--accent); font-size:16px; pointer-events:none;
+  }
+  #scanInput {
+    width:100%; padding:14px 14px 14px 36px;
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:4px; color:var(--text);
+    font-family:'Share Tech Mono',monospace; font-size:14px;
+    outline:none; transition:border-color .2s, box-shadow .2s;
+  }
+  #scanInput:focus { border-color:var(--accent); box-shadow:0 0 0 2px rgba(0,255,136,0.15); }
+  #scanInput::placeholder { color:var(--muted); }
+
+  .scan-btn {
+    padding:14px 28px;
+    background:var(--accent); color:#000;
+    border:none; border-radius:4px;
+    font-family:'Bebas Neue',sans-serif; font-size:18px; letter-spacing:2px;
+    cursor:pointer; transition:all .2s;
+    white-space:nowrap;
+  }
+  .scan-btn:hover { background:#00e67a; box-shadow:0 0 20px rgba(0,255,136,0.4); }
+  .scan-btn:disabled { background:var(--muted); cursor:not-allowed; box-shadow:none; }
+
+  .quick-coins { display:flex; gap:8px; flex-wrap:wrap; }
+  .qc-btn {
+    padding:6px 14px;
+    background:transparent; border:1px solid var(--border);
+    border-radius:20px; color:var(--muted);
+    font-family:'Share Tech Mono',monospace; font-size:11px;
+    cursor:pointer; transition:all .2s;
+  }
+  .qc-btn:hover { border-color:var(--accent); color:var(--accent); background:rgba(0,255,136,0.05); }
+
+  /* METRICS ROW */
+  .metrics-row {
+    display:grid; grid-template-columns:repeat(5,1fr); gap:12px;
+    margin-bottom:20px;
+  }
+  .metric-card {
+    background:var(--panel); border:1px solid var(--border);
+    border-radius:6px; padding:16px;
+    position:relative; overflow:hidden;
+  }
+  .metric-card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:2px;
+    background: var(--accent-line, var(--accent));
+  }
+  .metric-label {
+    font-size:10px; letter-spacing:2px; text-transform:uppercase;
+    color:var(--muted); margin-bottom:6px;
+    font-family:'Share Tech Mono',monospace;
+  }
+  .metric-value {
+    font-family:'Bebas Neue',sans-serif; font-size:32px;
+    color:var(--accent); line-height:1;
+  }
+  .metric-sub { font-size:11px; color:var(--muted); margin-top:4px; }
+
+  /* MAIN GRID */
+  .main-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+  .full-width { grid-column:1/-1; }
+
+  /* PANEL */
+  .panel {
+    background:var(--panel); border:1px solid var(--border);
+    border-radius:6px; overflow:hidden;
+  }
+  .panel-header {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 18px;
+    border-bottom:1px solid var(--border);
+    font-family:'Bebas Neue',sans-serif; font-size:16px; letter-spacing:2px;
+  }
+  .panel-header .badge {
+    font-family:'Share Tech Mono',monospace; font-size:10px;
+    padding:3px 8px; border-radius:2px;
+    background:rgba(0,255,136,0.1); color:var(--accent);
+    border:1px solid rgba(0,255,136,0.2);
+  }
+  .panel-body { padding:18px; }
+
+  /* SENTIMENT GAUGE */
+  .gauge-wrap { display:flex; align-items:center; gap:24px; }
+  .gauge {
+    position:relative; width:140px; height:80px; flex-shrink:0;
+  }
+  .gauge svg { width:100%; height:100%; }
+  .gauge-label {
+    position:absolute; bottom:0; left:50%; transform:translateX(-50%);
+    font-family:'Bebas Neue',sans-serif; font-size:22px;
+    color:var(--accent); white-space:nowrap;
+  }
+  .sentiment-details { flex:1; }
+  .sent-row { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .sent-bar-wrap { flex:1; height:6px; background:var(--border); border-radius:3px; overflow:hidden; }
+  .sent-bar { height:100%; border-radius:3px; transition:width 1s ease; }
+  .sent-name { font-size:12px; color:var(--muted); width:70px; font-family:'Share Tech Mono',monospace; }
+  .sent-pct { font-size:12px; color:var(--text); width:36px; text-align:right; font-family:'Share Tech Mono',monospace; }
+
+  /* TREND CHART */
+  .chart-wrap { position:relative; height:180px; }
+  canvas { width:100%!important; }
+
+  /* PREDICTIONS */
+  .pred-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .pred-card {
+    border:1px solid var(--border); border-radius:6px;
+    padding:14px; position:relative;
+  }
+  .pred-signal {
+    font-family:'Bebas Neue',sans-serif; font-size:28px;
+    margin-bottom:4px;
+  }
+  .pred-signal.bullish { color:var(--up); }
+  .pred-signal.bearish { color:var(--down); }
+  .pred-signal.neutral { color:var(--warn); }
+  .pred-title { font-size:11px; color:var(--muted); letter-spacing:1px; font-family:'Share Tech Mono',monospace; }
+  .pred-desc { font-size:13px; color:var(--text); margin-top:6px; line-height:1.4; }
+  .confidence-bar {
+    margin-top:8px; height:3px;
+    background:var(--border); border-radius:2px; overflow:hidden;
+  }
+  .confidence-fill { height:100%; border-radius:2px; background:var(--accent); transition:width 1s ease; }
+
+  /* FEED */
+  .feed-list { display:flex; flex-direction:column; gap:10px; max-height:320px; overflow-y:auto; }
+  .feed-list::-webkit-scrollbar { width:4px; }
+  .feed-list::-webkit-scrollbar-track { background:transparent; }
+  .feed-list::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+  .feed-item {
+    border:1px solid var(--border); border-radius:4px;
+    padding:12px; position:relative;
+    transition:border-color .2s;
+    animation: fadeSlideIn 0.3s ease;
+  }
+  @keyframes fadeSlideIn { from{opacity:0;transform:translateY(-8px)} to{opacity:1;transform:none} }
+  .feed-item:hover { border-color:rgba(0,255,136,0.3); }
+  .feed-item::before {
+    content:''; position:absolute; left:0; top:0; bottom:0; width:3px;
+    background: var(--item-color, var(--muted));
+    border-radius:4px 0 0 4px;
+  }
+  .feed-top { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+  .feed-platform {
+    font-size:9px; letter-spacing:1px;
+    padding:2px 6px; border-radius:2px;
+    font-family:'Share Tech Mono',monospace;
+  }
+  .feed-coin { font-family:'Bebas Neue',sans-serif; font-size:14px; color:var(--accent); }
+  .feed-time { font-size:10px; color:var(--muted); margin-left:auto; font-family:'Share Tech Mono',monospace; }
+  .feed-text { font-size:13px; color:var(--text); line-height:1.4; }
+  .feed-stats { display:flex; gap:12px; margin-top:8px; }
+  .feed-stat { font-size:10px; color:var(--muted); font-family:'Share Tech Mono',monospace; }
+  .feed-stat span { color:var(--text); }
+
+  /* COINS TABLE */
+  .coins-table { width:100%; border-collapse:collapse; font-size:13px; }
+  .coins-table th {
+    text-align:left; padding:8px 12px;
+    font-size:10px; letter-spacing:2px; text-transform:uppercase;
+    color:var(--muted); border-bottom:1px solid var(--border);
+    font-family:'Share Tech Mono',monospace; font-weight:400;
+  }
+  .coins-table td { padding:11px 12px; border-bottom:1px solid rgba(31,41,55,0.5); }
+  .coins-table tr:hover td { background:rgba(0,255,136,0.03); }
+  .coin-name { display:flex; align-items:center; gap:8px; }
+  .coin-icon {
+    width:28px; height:28px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:14px;
+    background:rgba(255,255,255,0.05);
+  }
+  .coin-sym { font-family:'Bebas Neue',sans-serif; font-size:15px; }
+  .coin-full { font-size:11px; color:var(--muted); }
+  .change-up { color:var(--up); font-family:'Share Tech Mono',monospace; }
+  .change-down { color:var(--down); font-family:'Share Tech Mono',monospace; }
+  .hype-meter { display:flex; align-items:center; gap:6px; }
+  .hype-dots { display:flex; gap:2px; }
+  .hype-dot { width:8px; height:8px; border-radius:1px; background:var(--border); }
+  .hype-dot.active { background:var(--accent); }
+  .hype-dot.warn { background:var(--warn); }
+  .signal-pill {
+    padding:3px 8px; border-radius:2px;
+    font-size:11px; font-weight:600;
+    font-family:'Share Tech Mono',monospace;
+  }
+  .signal-buy { background:rgba(0,255,136,0.15); color:var(--up); border:1px solid rgba(0,255,136,0.3); }
+  .signal-sell { background:rgba(239,68,68,0.15); color:var(--down); border:1px solid rgba(239,68,68,0.3); }
+  .signal-watch { background:rgba(245,158,11,0.15); color:var(--warn); border:1px solid rgba(245,158,11,0.3); }
+
+  /* AI ANALYSIS */
+  .ai-panel { background:rgba(0,255,136,0.03); border:1px solid rgba(0,255,136,0.2); border-radius:6px; }
+  .ai-header {
+    display:flex; align-items:center; gap:10px;
+    padding:14px 18px; border-bottom:1px solid rgba(0,255,136,0.2);
+  }
+  .ai-icon {
+    width:32px; height:32px; border-radius:50%;
+    background:rgba(0,255,136,0.15); border:1px solid rgba(0,255,136,0.3);
+    display:flex; align-items:center; justify-content:center;
+    font-size:16px;
+  }
+  .ai-title { font-family:'Bebas Neue',sans-serif; font-size:16px; letter-spacing:2px; }
+  .ai-subtitle { font-size:11px; color:var(--muted); font-family:'Share Tech Mono',monospace; }
+  .ai-body { padding:18px; }
+  .ai-response {
+    font-size:14px; line-height:1.7; color:var(--text);
+    min-height:80px;
+  }
+  .ai-response.loading { color:var(--muted); }
+  .typing-dots span {
+    display:inline-block; animation:typing 1.2s infinite;
+    font-size:20px; color:var(--accent);
+  }
+  .typing-dots span:nth-child(2) { animation-delay:.2s; }
+  .typing-dots span:nth-child(3) { animation-delay:.4s; }
+  @keyframes typing { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+
+  /* ALERTS */
+  .alerts-wrap { display:flex; flex-direction:column; gap:8px; }
+  .alert-item {
+    display:flex; align-items:flex-start; gap:10px;
+    padding:12px; border-radius:4px; border:1px solid;
+    animation: fadeSlideIn 0.3s ease;
+  }
+  .alert-item.high { border-color:rgba(239,68,68,0.3); background:rgba(239,68,68,0.05); }
+  .alert-item.medium { border-color:rgba(245,158,11,0.3); background:rgba(245,158,11,0.05); }
+  .alert-item.low { border-color:rgba(0,255,136,0.3); background:rgba(0,255,136,0.05); }
+  .alert-icon { font-size:16px; flex-shrink:0; margin-top:1px; }
+  .alert-text { font-size:13px; line-height:1.4; }
+  .alert-coin { font-family:'Bebas Neue',sans-serif; font-size:15px; }
+  .alert-time { font-size:10px; color:var(--muted); font-family:'Share Tech Mono',monospace; margin-top:2px; }
+
+  /* PLACEHOLDER */
+  .placeholder-state {
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:40px; color:var(--muted); text-align:center;
+    gap:12px;
+  }
+  .placeholder-icon { font-size:40px; opacity:0.3; }
+  .placeholder-text { font-family:'Share Tech Mono',monospace; font-size:12px; }
+
+  /* BOTTOM GRID */
+  .bottom-grid { display:grid; grid-template-columns:1fr 380px; gap:16px; }
+
+  @media(max-width:1100px) {
+    .metrics-row { grid-template-columns:repeat(3,1fr); }
+    .main-grid { grid-template-columns:1fr; }
+    .bottom-grid { grid-template-columns:1fr; }
+    .pred-grid { grid-template-columns:1fr 1fr; }
+  }
+  @media(max-width:640px) {
+    .metrics-row { grid-template-columns:1fr 1fr; }
+    .pred-grid { grid-template-columns:1fr; }
+    header { padding:10px 16px; }
+    .container { padding:12px 16px; }
+  }
+
+  /* SCANNING ANIMATION */
+  .scanning-bar {
+    height:2px; background:linear-gradient(90deg, transparent, var(--accent), transparent);
+    animation: scanMove 1.5s linear infinite;
+  }
+  @keyframes scanMove { from{transform:translateX(-100%)} to{transform:translateX(400%)} }
+
+  .scan-overlay {
+    display:none; position:fixed; inset:0; z-index:200;
+    background:rgba(3,7,18,0.8); backdrop-filter:blur(4px);
+    align-items:center; justify-content:center;
+    flex-direction:column; gap:16px;
+  }
+  .scan-overlay.active { display:flex; }
+  .scan-text { font-family:'Bebas Neue',sans-serif; font-size:32px; letter-spacing:4px; color:var(--accent); }
+  .scan-sub { font-family:'Share Tech Mono',monospace; font-size:13px; color:var(--muted); }
+  .progress-bar { width:300px; height:3px; background:var(--border); border-radius:2px; overflow:hidden; }
+  .progress-fill { height:100%; background:var(--accent); transition:width 0.3s; }
+
+  /* Scrollbar global */
+  ::-webkit-scrollbar { width:6px; height:6px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+
+  .disclaimer {
+    text-align:center; padding:16px;
+    font-family:'Share Tech Mono',monospace; font-size:10px;
+    color:var(--muted); border-top:1px solid var(--border);
+    margin-top:16px;
+    line-height:1.6;
+  }
+</style>
+</head>
+<body>
+
+<!-- SCAN OVERLAY -->
+<div class="scan-overlay" id="scanOverlay">
+  <div class="scan-text" id="scanStage">INITIALIZING SCAN</div>
+  <div class="scan-sub" id="scanSub">Connecting to social intelligence network...</div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">MEME<span>SCAN</span></div>
+  <div class="header-right">
+    <div class="live-badge"><div class="live-dot"></div>LIVE INTEL</div>
+    <div id="clock">--:--:--</div>
+  </div>
+</header>
+
+<!-- MAIN -->
+<div class="container">
+
+  <!-- SCAN BAR -->
+  <div class="scan-bar">
+    <div class="scan-input-wrap">
+      <input id="scanInput" type="text" placeholder="Enter coin name or symbol (e.g. DOGE, PEPE, WIF, BONK)..." />
+    </div>
+    <button class="scan-btn" id="scanBtn" onclick="runScan()">⚡ SCAN</button>
+  </div>
+  <div style="margin-bottom:16px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+    <span style="font-size:11px; color:var(--muted); font-family:'Share Tech Mono',monospace;">QUICK SCAN:</span>
+    <div class="quick-coins">
+      <button class="qc-btn" onclick="quickScan('DOGE')">DOGE </button>
+      <button class="qc-btn" onclick="quickScan('PEPE')">PEPE </button>
+      <button class="qc-btn" onclick="quickScan('WIF')">WIF </button>
+      <button class="qc-btn" onclick="quickScan('BONK')">BONK </button>
+      <button class="qc-btn" onclick="quickScan('SHIB')">SHIB </button>
+      <button class="qc-btn" onclick="quickScan('FLOKI')">FLOKI </button>
+    </div>
+  </div>
+
+  <!-- METRICS -->
+  <div class="metrics-row" id="metricsRow">
+    <div class="metric-card">
+      <div class="metric-label">Social Mentions</div>
+      <div class="metric-value" id="metMentions">—</div>
+      <div class="metric-sub" id="metMentionsSub">Scan to load data</div>
+    </div>
+    <div class="metric-card" style="--accent-line:var(--accent2)">
+      <div class="metric-label">Sentiment Score</div>
+      <div class="metric-value" id="metSentiment" style="color:var(--accent2)">—</div>
+      <div class="metric-sub" id="metSentimentSub">Scan to load data</div>
+    </div>
+    <div class="metric-card" style="--accent-line:#7c3aed">
+      <div class="metric-label">Hype Velocity</div>
+      <div class="metric-value" id="metVelocity" style="color:#7c3aed">—</div>
+      <div class="metric-sub" id="metVelocitySub">Scan to load data</div>
+    </div>
+    <div class="metric-card" style="--accent-line:var(--warn)">
+      <div class="metric-label">Engagement Rate</div>
+      <div class="metric-value" id="metEngagement" style="color:var(--warn)">—</div>
+      <div class="metric-sub" id="metEngagementSub">Scan to load data</div>
+    </div>
+    <div class="metric-card" style="--accent-line:var(--danger)">
+      <div class="metric-label">Risk Index</div>
+      <div class="metric-value" id="metRisk" style="color:var(--danger)">—</div>
+      <div class="metric-sub" id="metRiskSub">Scan to load data</div>
+    </div>
+  </div>
+
+  <!-- AI ANALYSIS (full width) -->
+  <div class="ai-panel full-width" style="margin-bottom:16px;">
+    <div class="ai-header">
+      <div class="ai-icon"></div>
+      <div>
+        <div class="ai-title">AI INTELLIGENCE REPORT</div>
+        <div class="ai-subtitle">Powered by Claude — Real-time sentiment & prediction engine</div>
+      </div>
+    </div>
+    <div class="ai-body">
+      <div class="ai-response" id="aiResponse">
+        <div class="placeholder-state" style="padding:20px">
+          <div class="placeholder-icon"></div>
+          <div class="placeholder-text">Enter a meme coin above and click SCAN to generate an AI-powered intelligence report with sentiment analysis, social signal tracking, and price movement predictions.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="main-grid">
+
+    <!-- SENTIMENT PANEL -->
+    <div class="panel">
+      <div class="panel-header">
+        SENTIMENT ANALYSIS
+        <span class="badge" id="sentBadge">IDLE</span>
+      </div>
+      <div class="panel-body">
+        <div class="gauge-wrap">
+          <div class="gauge">
+            <svg viewBox="0 0 140 80">
+              <path d="M 10 75 A 60 60 0 0 1 130 75" fill="none" stroke="#1f2937" stroke-width="12" stroke-linecap="round"/>
+              <path id="gaugeArc" d="M 10 75 A 60 60 0 0 1 130 75" fill="none" stroke="#00ff88" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 188"/>
+              <text x="70" y="68" text-anchor="middle" fill="#e5e7eb" font-family="Bebas Neue" font-size="22" id="gaugeText">--</text>
+            </svg>
+          </div>
+          <div class="sentiment-details">
+            <div class="sent-row">
+              <div class="sent-name">Positive</div>
+              <div class="sent-bar-wrap"><div class="sent-bar" id="barPos" style="width:0%;background:#00ff88"></div></div>
+              <div class="sent-pct" id="pctPos">—</div>
+            </div>
+            <div class="sent-row">
+              <div class="sent-name">Neutral</div>
+              <div class="sent-bar-wrap"><div class="sent-bar" id="barNeu" style="width:0%;background:#6b7280"></div></div>
+              <div class="sent-pct" id="pctNeu">—</div>
+            </div>
+            <div class="sent-row">
+              <div class="sent-name">Negative</div>
+              <div class="sent-bar-wrap"><div class="sent-bar" id="barNeg" style="width:0%;background:#ef4444"></div></div>
+              <div class="sent-pct" id="pctNeg">—</div>
+            </div>
+            <div class="sent-row" style="margin-top:8px">
+              <div class="sent-name">FOMO</div>
+              <div class="sent-bar-wrap"><div class="sent-bar" id="barFomo" style="width:0%;background:#f59e0b"></div></div>
+              <div class="sent-pct" id="pctFomo">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TREND CHART -->
+    <div class="panel">
+      <div class="panel-header">
+        MENTION TREND (7D)
+        <span class="badge" id="trendBadge">IDLE</span>
+      </div>
+      <div class="panel-body">
+        <div class="chart-wrap">
+          <canvas id="trendChart" height="160"></canvas>
+        </div>
+        <div style="display:flex;gap:16px;margin-top:12px;">
+          <div style="font-size:11px;color:var(--muted);font-family:'Share Tech Mono',monospace;">
+            Peak: <span id="chartPeak" style="color:var(--accent)">—</span>
+          </div>
+          <div style="font-size:11px;color:var(--muted);font-family:'Share Tech Mono',monospace;">
+            Avg/day: <span id="chartAvg" style="color:var(--text)">—</span>
+          </div>
+          <div style="font-size:11px;color:var(--muted);font-family:'Share Tech Mono',monospace;">
+            Trend: <span id="chartTrend" style="color:var(--text)">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PREDICTIONS -->
+    <div class="panel">
+      <div class="panel-header">
+        PREDICTIONS & SIGNALS
+        <span class="badge">AI-POWERED</span>
+      </div>
+      <div class="panel-body">
+        <div class="pred-grid" id="predGrid">
+          <div class="placeholder-state" style="grid-column:1/-1;padding:20px">
+            <div class="placeholder-icon"></div>
+            <div class="placeholder-text">Predictions load after scan</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SOCIAL FEED -->
+    <div class="panel">
+      <div class="panel-header">
+        SOCIAL SIGNAL FEED
+        <span class="badge" id="feedBadge">IDLE</span>
+      </div>
+      <div class="panel-body" style="padding:0">
+        <div class="feed-list" id="feedList" style="padding:14px">
+          <div class="placeholder-state">
+            <div class="placeholder-icon">📱</div>
+            <div class="placeholder-text">Social signals appear here after scan</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main-grid -->
+
+  <!-- BOTTOM GRID -->
+  <div class="bottom-grid">
+
+    <!-- TRENDING COINS TABLE -->
+    <div class="panel">
+      <div class="panel-header">
+        TRENDING COINS COMPARISON
+        <span class="badge">LIVE SCAN</span>
+      </div>
+      <div class="panel-body" style="padding:0">
+        <table class="coins-table">
+          <thead>
+            <tr>
+              <th>COIN</th>
+              <th>MENTIONS</th>
+              <th>24H CHANGE</th>
+              <th>HYPE LEVEL</th>
+              <th>SIGNAL</th>
+            </tr>
+          </thead>
+          <tbody id="coinsBody">
+            <tr><td colspan="5" style="padding:24px;text-align:center;color:var(--muted);font-family:'Share Tech Mono',monospace;font-size:12px">Scan a coin to populate the comparison table</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ALERTS -->
+    <div class="panel">
+      <div class="panel-header">
+        SMART ALERTS
+        <span class="badge" id="alertsBadge">0 ACTIVE</span>
+      </div>
+      <div class="panel-body">
+        <div class="alerts-wrap" id="alertsList">
+          <div class="placeholder-state">
+            <div class="placeholder-icon"></div>
+            <div class="placeholder-text">Alerts trigger after scan</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /bottom-grid -->
+
+  <div class="disclaimer">
+    ⚠️ MEMESCAN is for informational purposes only. This is NOT financial advice. Meme coin trading carries extreme risk.
+    All analysis is AI-generated based on simulated social signals. Never invest more than you can afford to lose. DYOR.
+  </div>
+
+</div><!-- /container -->
+
+<script>
+// ─── CLOCK ───────────────────────────────────────────────
+setInterval(() => {
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString('en-US', {hour12:false});
+}, 1000);
+
+// ─── CHART SETUP ────────────────────────────────────────
+let chartInstance = null;
+
+function drawChart(labels, data, coin) {
+  const ctx = document.getElementById('trendChart').getContext('2d');
+  if (chartInstance) chartInstance.destroy();
+
+  const grad = ctx.createLinearGradient(0, 0, 0, 160);
+  grad.addColorStop(0, 'rgba(0,255,136,0.25)');
+  grad.addColorStop(1, 'rgba(0,255,136,0)');
+
+  chartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: coin + ' Mentions',
+        data,
+        borderColor: '#00ff88',
+        backgroundColor: grad,
+        borderWidth: 2,
+        pointRadius: 4,
+        pointBackgroundColor: '#00ff88',
+        pointBorderColor: '#030712',
+        pointBorderWidth: 2,
+        fill: true,
+        tension: 0.4,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#111827',
+          borderColor: '#1f2937',
+          borderWidth: 1,
+          titleColor: '#00ff88',
+          bodyColor: '#e5e7eb',
+          titleFont: { family: 'Share Tech Mono' },
+          bodyFont: { family: 'Share Tech Mono' },
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(31,41,55,0.5)' },
+          ticks: { color: '#6b7280', font: { family: 'Share Tech Mono', size: 10 } }
+        },
+        y: {
+          grid: { color: 'rgba(31,41,55,0.5)' },
+          ticks: { color: '#6b7280', font: { family: 'Share Tech Mono', size: 10 } }
+        }
+      }
+    }
+  });
+}
+
+// ─── SCAN LOGIC ─────────────────────────────────────────
+async function quickScan(coin) {
+  document.getElementById('scanInput').value = coin;
+  await runScan();
+}
+
+async function runScan() {
+  const input = document.getElementById('scanInput').value.trim().toUpperCase();
+  if (!input) return;
+
+  const btn = document.getElementById('scanBtn');
+  btn.disabled = true;
+  showOverlay();
+
+  try {
+    await performScan(input);
+  } catch(e) {
+    console.error(e);
+    document.getElementById('aiResponse').innerHTML = `<div style="color:var(--danger);font-family:'Share Tech Mono',monospace;font-size:13px">⚠️ Scan error: ${e.message}. Please check your connection and try again.</div>`;
+  }
+
+  hideOverlay();
+  btn.disabled = false;
+}
+
+function showOverlay() {
+  const overlay = document.getElementById('scanOverlay');
+  overlay.classList.add('active');
+  animateProgress();
+}
+
+function hideOverlay() {
+  document.getElementById('scanOverlay').classList.remove('active');
+}
+
+const scanStages = [
+  ['INDEXING SOCIAL FEEDS', 'Crawling Twitter/X, Reddit, Telegram signals...', 15],
+  ['SENTIMENT ANALYSIS', 'Running NLP on 50,000+ social posts...', 35],
+  ['HYPE CYCLE DETECTION', 'Mapping viral coefficient and momentum...', 55],
+  ['PATTERN RECOGNITION', 'Comparing against historical pump patterns...', 72],
+  ['AI PREDICTION ENGINE', 'Generating signal report with Claude AI...', 88],
+  ['FINALIZING REPORT', 'Compiling intelligence dashboard...', 100],
+];
+
+async function animateProgress() {
+  const fill = document.getElementById('progressFill');
+  const stageEl = document.getElementById('scanStage');
+  const subEl = document.getElementById('scanSub');
+
+  for (const [stage, sub, pct] of scanStages) {
+    stageEl.textContent = stage;
+    subEl.textContent = sub;
+    fill.style.width = pct + '%';
+    await sleep(600);
+  }
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ─── MAIN SCAN FUNCTION ─────────────────────────────────
+async function performScan(coin) {
+  // 1. Generate simulated social data deterministically seeded by coin name
+  const seed = hashCode(coin);
+  const rng = makeRng(seed);
+
+  const mentions = Math.floor(rng() * 80000 + 5000);
+  const sentPos = Math.floor(rng() * 40 + 30); // 30–70%
+  const sentNeg = Math.floor(rng() * 20 + 5);  // 5–25%
+  const sentNeu = 100 - sentPos - sentNeg;
+  const sentFomo = Math.floor(rng() * 35 + 15);
+  const velocity = (rng() * 8 + 1).toFixed(1);
+  const engagement = (rng() * 8 + 2).toFixed(1);
+  const risk = Math.floor(rng() * 40 + 30);
+  const sentScore = Math.floor(sentPos * 0.7 + sentFomo * 0.3);
+
+  // 2. Chart data (7 days)
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const chartData = days.map(() => Math.floor(rng() * mentions * 0.6 + mentions * 0.2));
+  const peak = Math.max(...chartData).toLocaleString();
+  const avg = Math.floor(chartData.reduce((a,b)=>a+b,0)/7).toLocaleString();
+  const isUptrend = chartData[6] > chartData[0];
+
+  // 3. Simulated social feed
+  const platforms = ['TWITTER/X','REDDIT','TELEGRAM','DISCORD','TIKTOK'];
+  const platformColors = {'TWITTER/X':'#1d9bf0','REDDIT':'#ff6314','TELEGRAM':'#229ed9','DISCORD':'#5865f2','TIKTOK':'#fe2c55'};
+  const feedTemplates = [
+    p => `${p} just hit a new 7-day high in social volume — algo bots are loading bags `,
+    p => `Whale wallet just moved 500M ${p} tokens to exchange — watch for volatility `,
+    p => `${p} trending #1 on CryptoTwitter — community going absolutely feral `,
+    p => `Dev just posted roadmap update for ${p}. New CEX listing rumored for next week`,
+    p => `${p} chart looking like 2021 DOGE — influencer account with 2M followers just posted`,
+    p => `BREAKING: Major meme page coverage of ${p} — FOMO is real right now`,
+    p => `${p} Discord server grew by 12k members in 24h — this is early signs of viral spread`,
+    p => `Analysis thread: Why ${p} could 10x — fundamentals + meme power alignment`,
+  ];
+
+  const feedItems = Array.from({length:6}, (_,i) => {
+    const plat = platforms[Math.floor(rng() * platforms.length)];
+    const txt = feedTemplates[i % feedTemplates.length](coin);
+    const likes = Math.floor(rng() * 5000 + 100);
+    const reposts = Math.floor(rng() * 1000 + 50);
+    const minsAgo = Math.floor(rng() * 120 + 2);
+    return { plat, txt, likes, reposts, minsAgo, color: platformColors[plat] };
+  });
+
+  // 4. Trending coins comparison
+  const coins = [
+    { sym:coin, icon:'', full:'Currently Scanning', base:mentions },
+    { sym:'DOGE', icon:'', full:'Dogecoin', base:120000 },
+    { sym:'PEPE', icon:'', full:'Pepe', base:85000 },
+    { sym:'WIF', icon:'', full:'dogwifhat', base:67000 },
+    { sym:'BONK', icon:'', full:'BONK', base:45000 },
+  ].filter((c,i) => i === 0 || c.sym !== coin);
+
+  const coinsData = coins.slice(0,5).map(c => {
+    const r = makeRng(hashCode(c.sym));
+    const m = Math.floor(r() * 50000 + c.base);
+    const chg = ((r() * 40) - 15).toFixed(1);
+    const hype = Math.floor(r() * 5) + 1;
+    const sig = chg > 10 ? 'BUY' : chg < -5 ? 'SELL' : 'WATCH';
+    return { ...c, mentions: m, change: parseFloat(chg), hype, signal: sig };
+  });
+
+  // 5. Update UI
+  updateMetrics(mentions, sentScore, velocity, engagement, risk);
+  updateSentiment(sentPos, sentNeu, sentNeg, sentFomo, sentScore);
+  drawChart(days, chartData, coin);
+  updateChartStats(peak, avg, isUptrend);
+  updateFeed(feedItems);
+  updateCoinsTable(coinsData);
+  updateAlerts(coin, sentScore, velocity, risk, rng);
+  updateBadges(coin);
+  updatePredictions(coin, sentScore, velocity, risk, rng);
+
+  // 6. AI Report (Claude API)
+  await generateAIReport(coin, {
+    mentions, sentPos, sentNeu, sentNeg, sentFomo, sentScore,
+    velocity, engagement, risk, isUptrend,
+    peak, avg
+  });
+}
+
+// ─── UPDATE FUNCTIONS ────────────────────────────────────
+function updateMetrics(mentions, sentScore, velocity, engagement, risk) {
+  animateValue('metMentions', 0, mentions, 1200, v => v.toLocaleString());
+  document.getElementById('metMentionsSub').textContent = '+' + Math.floor(mentions*0.12).toLocaleString() + ' in last hour';
+
+  animateValue('metSentiment', 0, sentScore, 1200, v => v + '/100');
+  document.getElementById('metSentimentSub').textContent = sentScore > 60 ? '🟢 Bullish Momentum' : sentScore > 40 ? '🟡 Mixed Signals' : '🔴 Bearish Sentiment';
+
+  document.getElementById('metVelocity').textContent = velocity + 'x';
+  document.getElementById('metVelocitySub').textContent = 'vs 7-day baseline';
+
+  document.getElementById('metEngagement').textContent = engagement + '%';
+  document.getElementById('metEngagementSub').textContent = 'Avg interactions/post';
+
+  document.getElementById('metRisk').textContent = risk + '/100';
+  document.getElementById('metRiskSub').textContent = risk > 60 ? '🔴 High Risk' : risk > 35 ? '🟡 Medium Risk' : '🟢 Lower Risk';
+}
+
+function animateValue(id, from, to, duration, fmt) {
+  const el = document.getElementById(id);
+  const start = Date.now();
+  const tick = () => {
+    const progress = Math.min((Date.now() - start) / duration, 1);
+    const ease = 1 - Math.pow(1 - progress, 3);
+    el.textContent = fmt(Math.floor(from + (to - from) * ease));
+    if (progress < 1) requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+function updateSentiment(pos, neu, neg, fomo, score) {
+  document.getElementById('barPos').style.width = pos + '%';
+  document.getElementById('barNeu').style.width = neu + '%';
+  document.getElementById('barNeg').style.width = neg + '%';
+  document.getElementById('barFomo').style.width = fomo + '%';
+  document.getElementById('pctPos').textContent = pos + '%';
+  document.getElementById('pctNeu').textContent = neu + '%';
+  document.getElementById('pctNeg').textContent = neg + '%';
+  document.getElementById('pctFomo').textContent = fomo + '%';
+
+  // Gauge
+  const arc = 188 * (score / 100);
+  const gaugeArc = document.getElementById('gaugeArc');
+  gaugeArc.style.strokeDasharray = `${arc} 188`;
+  gaugeArc.style.stroke = score > 60 ? '#00ff88' : score > 40 ? '#f59e0b' : '#ef4444';
+  document.getElementById('gaugeText').textContent = score;
+  document.getElementById('sentBadge').textContent = score > 60 ? 'BULLISH' : score > 40 ? 'MIXED' : 'BEARISH';
+}
+
+function updateChartStats(peak, avg, uptrend) {
+  document.getElementById('chartPeak').textContent = peak;
+  document.getElementById('chartAvg').textContent = avg;
+  document.getElementById('chartTrend').textContent = uptrend ? '📈 RISING' : '📉 FALLING';
+  document.getElementById('chartTrend').style.color = uptrend ? 'var(--up)' : 'var(--down)';
+  document.getElementById('trendBadge').textContent = uptrend ? '▲ BULLISH' : '▼ BEARISH';
+}
+
+function updateFeed(items) {
+  const list = document.getElementById('feedList');
+  list.innerHTML = items.map(item => `
+    <div class="feed-item" style="--item-color:${item.color}">
+      <div class="feed-top">
+        <span class="feed-platform" style="background:${item.color}22;color:${item.color};border:1px solid ${item.color}44">${item.plat}</span>
+        <span class="feed-time">${item.minsAgo}m ago</span>
+      </div>
+      <div class="feed-text">${item.txt}</div>
+      <div class="feed-stats">
+        <span class="feed-stat">❤️ <span>${item.likes.toLocaleString()}</span></span>
+        <span class="feed-stat"> <span>${item.reposts.toLocaleString()}</span></span>
+      </div>
+    </div>
+  `).join('');
+  document.getElementById('feedBadge').textContent = items.length + ' SIGNALS';
+}
+
+function updateCoinsTable(coins) {
+  const body = document.getElementById('coinsBody');
+  body.innerHTML = coins.map(c => {
+    const up = c.change >= 0;
+    const dots = Array.from({length:5}, (_,i) => `<div class="hype-dot ${i < c.hype ? (c.hype >= 4 ? 'warn' : 'active') : ''}"></div>`).join('');
+    const sig = c.signal === 'BUY' ? 'signal-buy' : c.signal === 'SELL' ? 'signal-sell' : 'signal-watch';
+    return `
+      <tr>
+        <td><div class="coin-name"><div class="coin-icon">${c.icon}</div><div><div class="coin-sym">${c.sym}</div><div class="coin-full">${c.full}</div></div></div></td>
+        <td style="font-family:'Share Tech Mono',monospace;font-size:13px">${c.mentions.toLocaleString()}</td>
+        <td class="${up ? 'change-up':'change-down'}">${up?'+':''}${c.change}%</td>
+        <td><div class="hype-meter"><div class="hype-dots">${dots}</div><span style="font-size:10px;color:var(--muted);margin-left:4px;font-family:'Share Tech Mono',monospace">${c.hype}/5</span></div></td>
+        <td><span class="signal-pill ${sig}">${c.signal}</span></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function updateAlerts(coin, sentScore, velocity, risk, rng) {
+  const alerts = [];
+
+  if (velocity > 5) alerts.push({ level:'high', icon:'', text:`<div class="alert-coin">${coin}</div> Viral velocity spike detected — ${velocity}x above baseline. Possible pump incoming.`, time:'Just now' });
+  if (sentScore > 65) alerts.push({ level:'low', icon:'', text:`<div class="alert-coin">${coin}</div> Strong bullish sentiment (${sentScore}/100). Community FOMO is accelerating.`, time:'2m ago' });
+  if (risk > 55) alerts.push({ level:'medium', icon:'⚠️', text:`<div class="alert-coin">${coin}</div> High risk index (${risk}/100). Elevated dump probability post-spike.`, time:'5m ago' });
+  alerts.push({ level:'medium', icon:'', text:`<div class="alert-coin">${coin}</div> Whale wallet activity detected. Monitor on-chain movements closely.`, time:'8m ago' });
+
+  const list = document.getElementById('alertsList');
+  list.innerHTML = alerts.map(a => `
+    <div class="alert-item ${a.level}">
+      <div class="alert-icon">${a.icon}</div>
+      <div>
+        <div class="alert-text">${a.text}</div>
+        <div class="alert-time">${a.time}</div>
+      </div>
+    </div>
+  `).join('');
+  document.getElementById('alertsBadge').textContent = alerts.length + ' ACTIVE';
+}
+
+function updateBadges(coin) {
+  document.getElementById('feedBadge');
+}
+
+function updatePredictions(coin, sentScore, velocity, risk, rng) {
+  const shortBias = sentScore > 55 ? 'bullish' : sentScore < 40 ? 'bearish' : 'neutral';
+  const shortSignal = shortBias === 'bullish' ? '▲ PUMP LIKELY' : shortBias === 'bearish' ? '▼ DUMP LIKELY' : '→ SIDEWAYS';
+  const shortConf = Math.floor(sentScore * 0.7 + rng() * 20);
+
+  const midBias = velocity > 5 && risk < 55 ? 'bullish' : risk > 65 ? 'bearish' : 'neutral';
+  const midSignal = midBias === 'bullish' ? '▲ BREAKOUT' : midBias === 'bearish' ? '▼ CORRECTION' : '→ CONSOLIDATE';
+  const midConf = Math.floor(rng() * 30 + 40);
+
+  const grid = document.getElementById('predGrid');
+  grid.innerHTML = `
+    <div class="pred-card">
+      <div class="pred-title">SHORT-TERM (24H)</div>
+      <div class="pred-signal ${shortBias}">${shortSignal}</div>
+      <div class="pred-desc">Social momentum and FOMO signals suggest ${shortBias} movement in next 24h window based on current hype cycle position.</div>
+      <div class="confidence-bar"><div class="confidence-fill" style="width:${shortConf}%;background:${shortBias==='bullish'?'var(--up)':shortBias==='bearish'?'var(--down)':'var(--warn)'}"></div></div>
+      <div style="font-size:10px;color:var(--muted);margin-top:4px;font-family:'Share Tech Mono',monospace">CONFIDENCE: ${shortConf}%</div>
+    </div>
+    <div class="pred-card">
+      <div class="pred-title">MID-TERM (7D)</div>
+      <div class="pred-signal ${midBias}">${midSignal}</div>
+      <div class="pred-desc">Pattern analysis against historical meme coin cycles indicates ${midBias} trajectory. Watch for volume confirmation.</div>
+      <div class="confidence-bar"><div class="confidence-fill" style="width:${midConf}%;background:${midBias==='bullish'?'var(--up)':midBias==='bearish'?'var(--down)':'var(--warn)'}"></div></div>
+      <div style="font-size:10px;color:var(--muted);margin-top:4px;font-family:'Share Tech Mono',monospace">CONFIDENCE: ${midConf}%</div>
+    </div>
+    <div class="pred-card">
+      <div class="pred-title">RISK ASSESSMENT</div>
+      <div class="pred-signal ${risk>55?'bearish':risk>35?'neutral':'bullish'}">${risk > 55 ? '🔴 HIGH RISK' : risk > 35 ? '🟡 MED RISK' : '🟢 LOW RISK'}</div>
+      <div class="pred-desc">Risk score ${risk}/100. ${risk > 55 ? 'High probability of sharp reversal after hype peak.' : 'Moderate volatility expected. Use stop-losses.'}</div>
+      <div class="confidence-bar"><div class="confidence-fill" style="width:${risk}%;background:${risk>55?'var(--down)':risk>35?'var(--warn)':'var(--up)'}"></div></div>
+      <div style="font-size:10px;color:var(--muted);margin-top:4px;font-family:'Share Tech Mono',monospace">RISK INDEX: ${risk}/100</div>
+    </div>
+    <div class="pred-card">
+      <div class="pred-title">HYPE CYCLE STAGE</div>
+      <div class="pred-signal neutral" style="font-size:20px;color:var(--warn)">${velocity > 6 ? '🔥 PEAK HYPE' : velocity > 3 ? '📈 RISING' : '🌱 EARLY'}</div>
+      <div class="pred-desc">Currently in ${velocity > 6 ? 'peak hype phase — exit liquidity risk high' : velocity > 3 ? 'rising phase — momentum building' : 'early discovery phase — high upside potential'}.</div>
+      <div class="confidence-bar"><div class="confidence-fill" style="width:${Math.min(velocity*10,100)}%;background:var(--accent3)"></div></div>
+      <div style="font-size:10px;color:var(--muted);margin-top:4px;font-family:'Share Tech Mono',monospace">VELOCITY: ${velocity}x BASELINE</div>
+    </div>
+  `;
+}
+
+// ─── AI REPORT (CLAUDE API) ──────────────────────────────
+async function generateAIReport(coin, data) {
+  const el = document.getElementById('aiResponse');
+  el.innerHTML = `<div class="ai-response loading">
+    <div class="typing-dots"><span>●</span><span>●</span><span>●</span></div>
+    <span style="font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--muted);margin-left:8px">Claude AI is analyzing ${coin}...</span>
+  </div>`;
+
+  const prompt = `You are MEMESCAN AI, a meme coin social intelligence analyst. Generate a concise, data-driven analysis report for the meme coin "${coin}" based on these social analytics:
+
+- Social Mentions (24h): ${data.mentions.toLocaleString()}
+- Sentiment Score: ${data.sentScore}/100
+- Positive Sentiment: ${data.sentPos}%
+- Negative Sentiment: ${data.sentNeg}%
+- Neutral Sentiment: ${data.sentNeu}%
+- FOMO Signals: ${data.sentFomo}%
+- Hype Velocity: ${data.velocity}x above baseline
+- Engagement Rate: ${data.engagement}%
+- Risk Index: ${data.risk}/100
+- 7-day Trend: ${data.isUptrend ? 'Upward' : 'Downward'}
+- Peak Mentions: ${data.peak}
+- Average Daily Mentions: ${data.avg}
+
+Write a 4-5 sentence intelligence report covering:
+1. Current social momentum assessment
+2. Key signals driving activity (positive or negative)
+3. Hype cycle position and what it means
+4. Short prediction and risk warning
+
+Use a confident, analytical tone. Include relevant emojis. Keep it punchy and trader-friendly. Do NOT add headers or bullet points — write in flowing prose.`;
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    const result = await response.json();
+    const text = result?.content?.[0]?.text || 'Analysis unavailable.';
+
+    el.innerHTML = `<div class="ai-response" style="white-space:pre-wrap;line-height:1.7">${text}</div>
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;gap:16px;">
+        <span style="font-size:10px;color:var(--muted);font-family:'Share Tech Mono',monospace">📊 COIN: <span style="color:var(--accent)">${coin}</span></span>
+        <span style="font-size:10px;color:var(--muted);font-family:'Share Tech Mono',monospace">🕐 GENERATED: <span style="color:var(--text)">${new Date().toLocaleTimeString()}</span></span>
+        <span style="font-size:10px;color:var(--muted);font-family:'Share Tech Mono',monospace">🤖 MODEL: <span style="color:var(--text)">Claude Sonnet</span></span>
+      </div>`;
+  } catch(e) {
+    el.innerHTML = `<div class="ai-response" style="color:var(--muted);font-size:13px;font-family:'Share Tech Mono',monospace">
+      ⚠️ AI analysis unavailable (API connection error). All other metrics and social analytics are displayed above.
+      <br><br><span style="color:var(--text)">Error: ${e.message}</span>
+    </div>`;
+  }
+}
+
+// ─── UTILITIES ───────────────────────────────────────────
+function hashCode(str) {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = ((hash << 5) - hash) + str.charCodeAt(i);
+    hash |= 0;
+  }
+  return Math.abs(hash);
+}
+
+function makeRng(seed) {
+  let s = seed;
+  return function() {
+    s = (s * 9301 + 49297) % 233280;
+    return s / 233280;
+  };
+}
+
+// ─── ENTER KEY ───────────────────────────────────────────
+document.getElementById('scanInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') runScan();
+});
+
+// ─── CHART.JS ────────────────────────────────────────────
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</body>
+</html>

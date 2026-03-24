@@ -1,0 +1,22 @@
+# requirements.txt — install with:
+# pip install -r requirements.txt
+
+transformers==4.40.0
+torch==2.3.0         # CUDA 12.1
+xgboost==2.0.3
+fastapi==0.111.0
+uvicorn[standard]==0.30.1
+praw==7.7.1
+tweepy==4.14.0
+kafka-python==2.0.2
+celery[redis]==5.4.0
+redis==5.0.4
+sqlalchemy==2.0.30
+psycopg2-binary==2.9.9
+emoji==2.12.1
+scipy==1.13.1
+scikit-learn==1.5.0
+datasets==2.19.0
+evaluate==0.4.2
+wandb==0.17.0               # Optional: experiment tracking
+snorkel==0.9.9              # Weak supervision labeling
